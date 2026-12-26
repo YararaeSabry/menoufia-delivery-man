@@ -356,29 +356,14 @@ the roads, and mislead when it does not (Sadat).
 
 ## 9. Run it as a website on GitHub Pages
 
-GitHub cannot run a desktop Pygame window directly, so the GUI is
-converted to WebAssembly with **pygbag** and published as a static
-website on **GitHub Pages**. The same `gui.py` is used — its main loop
-is `async` with one `await asyncio.sleep(0)` per frame, which is what
-lets it run in a browser; on a laptop it behaves exactly as before.
-No `main.py` is added: the project is still the seven student files.
+The website version is `index.html`: the same map, roads, five algorithms,
+multi-order mode, comparison table and Details calculations as the Python
+project, in one page that opens instantly in the browser with nothing to
+install. The seven Python files above are the project itself; `index.html`
+only mirrors them for the web demo.
 
-The workflow in `.github/workflows/deploy-pages.yml` does the build
-automatically on every push to `main`. One-time setup:
+Live website: https://yararaesabry.github.io/menoufia-delivery-man/
 
-1. Create a **public** repository on GitHub (e.g. `menoufia-delivery-delivery man`).
-2. Upload all files from this folder to the repository root
-   (including the `.github` folder).
-3. In the repo: **Settings -> Pages -> Build and deployment ->
-   Source: GitHub Actions**.
-4. Open the **Actions** tab and wait for "Deploy website to GitHub
-   Pages" to finish with a green tick (2-4 minutes).
-5. The website is live at
-   `https://<your-username>.github.io/menoufia-delivery-delivery man/`
-   (first load takes a few seconds while the game downloads).
-
-Note: use Python **3.11-3.13** for the desktop version. Very new
-Python versions (3.14+) may not have a ready-made `pygame` wheel yet,
-so `pip install pygame` tries to build it from source and fails.
-On Windows with several Pythons installed, run for example
-`py -3.12 -m pip install pygame` then `py -3.12 gui.py`.
+The workflow in `.github/workflows/deploy-pages.yml` publishes `index.html`
+automatically on every push to `main` (Settings -> Pages -> Source:
+GitHub Actions).
