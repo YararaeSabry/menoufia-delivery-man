@@ -32,8 +32,15 @@ jobs:
       - name: Install pygbag (Pygame -> browser converter)
         run: pip install pygbag==0.9.3
 
-      - name: Build the website from gui.py
-        run: pygbag --build --ume_block 0 gui.py
+      - name: Prepare website files
+        run: |
+          mkdir webapp
+          cp *.py webapp/
+          cp gui.py webapp/main.py
+          echo "asyncio.run(main())" >> webapp/main.py
+
+      - name: Build the website
+        run: pygbag --build --ume_block 0 webapp/main.py
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -41,7 +48,7 @@ jobs:
       - name: Upload the built website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: webapp/build/web
 
       - name: Deploy to GitHub Pages
         id: deployment
