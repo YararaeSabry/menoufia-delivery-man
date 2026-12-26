@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menoufia Delivery Man - AI Search</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fff7e8; font-family: Arial, Helvetica, sans-serif; color: #3a4054; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 14px; }
+  header { display: flex; align-items: center; gap: 18px; margin-bottom: 10px; }
+  h1 { font-size: 28px; }
+  #status { flex: 1; text-align: center; background: #fff; border-radius: 6px;
+            padding: 10px; font-weight: bold; font-size: 15px; }
+  #status.done { background: #4abe82; color: #fff; }
+  #layout { display: flex; gap: 14px; align-items: flex-start; }
+  #mapwrap { position: relative; flex: 1; min-width: 0; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 6px; background: #dff3e4; }
+  #banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            background: #3a4054; color: #fff; font-weight: bold; font-size: 18px;
+            padding: 12px 26px; border-radius: 8px; display: none; white-space: nowrap; }
+  #title { position: absolute; inset: 0; background: rgba(255,247,232,.92);
+           display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 14px; border-radius: 6px; text-align: center; padding: 20px; }
+  #title h2 { font-size: 42px; }
+  #title p { color: #5a6070; font-weight: bold; }
+  aside { width: 368px; background: #fff; border-radius: 6px; padding: 14px; flex-shrink: 0; }
+  aside h3 { font-size: 17px; margin: 6px 0 10px; display: inline-block; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  button { border: 2px solid #e8dccd; background: #fff; color: #3a4054; border-radius: 6px;
+           padding: 10px 4px; font-weight: bold; font-size: 13px; cursor: pointer; font-family: inherit; }
+  button:hover { border-color: #2dbebe; }
+  button.selected { background: #f472b6; border-color: #f472b6; color: #fff; }
+  button.primary { background: #4abe82; border-color: #4abe82; color: #fff; font-size: 15px; }
+  button.wide { width: 100%; margin-top: 8px; }
+  #multiToggle { float: right; padding: 6px 12px; }
+  #info { background: #fff7e8; border-radius: 8px; padding: 12px; margin-top: 12px;
+          font-size: 13.5px; line-height: 1.65; position: relative; min-height: 150px; }
+  #info b { color: #5a6070; }
+  #detailsBtn { position: absolute; top: 10px; right: 10px; padding: 4px 14px; display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(58,64,84,.55); display: none;
+           align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .modal .box { background: #fff; border-radius: 8px; max-width: 1040px; width: 100%;
+                max-height: 92vh; overflow: auto; padding: 26px 34px; }
+  .modal h2 { text-align: center; margin-bottom: 6px; }
+  .modal .sub { text-align: center; color: #5a6070; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { background: #dff3e4; text-align: left; padding: 9px; }
+  td { padding: 9px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) td { background: #fff7e8; }
+  .notes { text-align: center; color: #5a6070; margin-top: 14px; line-height: 1.7; font-size: 14px; }
+  #detailLines { font-size: 15px; line-height: 1.85; white-space: pre-wrap; }
+  .closeRow { text-align: center; margin-top: 18px; }
+  .closeRow button { padding: 10px 44px; }
+  @media (max-width: 900px) {
+    #layout { flex-direction: column; }
+    aside { width: 100%; }
+    #title h2 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Delivery Man</h1>
+    <div id="status">Choose a destination and an algorithm, then Start</div>
+  </header>
+  <div id="layout">
+    <div id="mapwrap">
+      <canvas id="map" width="842" height="688"></canvas>
+      <div id="banner"></div>
+      <div id="title">
+        <h2>Menoufia Delivery Man</h2>
+        <p>AI Principles Project - BFS | DFS | UCS | Greedy Best-First | A*</p>
+        <p>Pick a destination and a search algorithm, then watch<br>
+           the delivery man find his way and deliver the parcel.</p>
+        <button class="primary" id="titleStart" style="padding:14px 54px;font-size:19px">Start Delivery</button>
+      </div>
+    </div>
+    <aside>
+      <h3 id="destHeading">1. Destination</h3>
+      <button id="multiToggle">Multi-order</button>
+      <div class="grid3" id="destButtons"></div>
+      <h3 style="margin-top:16px">2. Search algorithm</h3>
+      <div class="grid2" id="algoButtons"></div>
+      <button class="wide" id="astarBtn">A* Search</button>
+      <div class="grid2" style="margin-top:14px">
+        <button class="primary" id="startBtn">Start Search</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Reset</button>
+        <button id="compareBtn">Compare All 5</button>
+      </div>
+      <div id="info">
+        <button id="detailsBtn">Details</button>
+        <div id="infoText"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="compareModal">
+  <div class="box">
+    <h2>Algorithm Comparison</h2>
+    <div class="sub" id="compareSub"></div>
+    <table>
+      <thead><tr><th>Algorithm</th><th>Final Path</th><th>Cost</th><th>Roads</th><th>Explored</th></tr></thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+    <div class="notes">
+      BFS minimises roads, not km. &nbsp; DFS guarantees nothing.<br>
+      UCS is optimal but explores everywhere. &nbsp; Greedy is fast but can be fooled.<br>
+      A* uses f(n) = g(n) + h(n): optimal, with far fewer explored cities.
+    </div>
+    <div class="closeRow"><button class="primary" data-close="compareModal">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="detailsModal">
+  <div class="box">
+    <h2 id="detailsTitle"></h2>
+    <div id="detailLines"></div>
+    <div class="closeRow"><button class="primary" data-close="detailsModal">Close</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Menoufia Delivery Man - website version.
+   This page mirrors the Python project exactly: same cities, same roads,
+   same five search algorithms, same results. The Python files in this
+   repository are the project itself; this page is only for trying it
+   in the browser without installing anything. */
+
+// ---------- The problem (same data as problem.py) ----------
+const START = "Shebin El-Kom";
+const CITIES = {
+  "Shebin El-Kom": [58, 38], "Tala": [38, 18], "Berket El-Sabaa": [72, 20],
+  "Quesna": [88, 42], "El-Bagour": [68, 64], "Sers El-Layan": [44, 58],
+  "Menouf": [32, 62], "El-Shohada": [28, 34], "Ashmoun": [46, 88],
+  "Sadat City": [7, 72]
+};
+const ROADS = [
+  ["Shebin El-Kom", "Tala", 20], ["Shebin El-Kom", "Berket El-Sabaa", 15],
+  ["Shebin El-Kom", "Quesna", 21], ["Shebin El-Kom", "El-Bagour", 18],
+  ["Shebin El-Kom", "Sers El-Layan", 16], ["Shebin El-Kom", "El-Shohada", 19],
+  ["Tala", "Berket El-Sabaa", 24], ["Tala", "El-Shohada", 13],
+  ["Berket El-Sabaa", "Quesna", 19], ["Quesna", "El-Bagour", 21],
+  ["El-Bagour", "Ashmoun", 23], ["Ashmoun", "Sadat City", 45],
+  ["Sers El-Layan", "Menouf", 8], ["Sers El-Layan", "Ashmoun", 21],
+  ["Menouf", "Ashmoun", 20], ["Menouf", "El-Shohada", 20],
+  ["El-Shohada", "Sadat City", 34], ["Menouf", "Sadat City", 38]
+];
+const GRAPH = {};
+for (const city in CITIES) GRAPH[city] = [];
+for (const [a, b, cost] of ROADS) {
+  GRAPH[a].push([b, cost]);
+  GRAPH[b].push([a, cost]);
+}
+const DESTINATIONS = Object.keys(CITIES).filter(c => c !== START);
+const SHORT = {"Shebin El-Kom": "Shebin", "Berket El-Sabaa": "Berket",
+  "Sers El-Layan": "Sers", "El-Shohada": "Shohada",
+  "El-Bagour": "Bagour", "Sadat City": "Sadat"};
+
+function heuristic(city, goal) {
+  const [x1, y1] = CITIES[city], [x2, y2] = CITIES[goal];
+  return Math.round(0.62 * Math.hypot(x2 - x1, y2 - y1) * 10) / 10;
+}
+function roadCost(a, b) {
+  for (const [n, c] of GRAPH[a]) if (n === b) return c;
+  return null;
+}
+function pathCost(path) {
+  let total = 0;
+  for (let i = 0; i < path.length - 1; i++) total += roadCost(path[i], path[i + 1]);
+  return total;
+}
+function rebuildPath(parent, goal) {
+  const path = [];
+  let city = goal;
+  while (city !== null && city !== undefined) {
+    path.push(city);
+    city = parent[city];
+  }
+  path.reverse();
+  return path;
+}
+function makeResult(parent, explored, goal) {
+  const path = rebuildPath(parent, goal);
+  return {path, explored, cost: pathCost(path), edges: path.length - 1};
+}
+
+// ---------- The five algorithms (same steps as the Python files) ----------
+function bfs(start, goal) {
+  const frontier = [start], parent = {[start]: null};
+  const visited = new Set([start]), explored = [];
+  while (frontier.length) {
+    const city = frontier.shift();            // FIFO: oldest first
+    explored.push(city);
+    if (city === goal) break;
+    for (const [neighbour] of GRAPH[city]) {
+      if (!visited.has(neighbour)) {
+        visited.add(neighbour);
+        parent[neighbour] = city;
+        frontier.push(neighbour);
+      }
+    }
+  }
+  return makeResult(parent, explored, goal);
+}
+function dfs(start, goal) {
+  const frontier = [start], parent = {[start]: null};
+  const visited = new Set([start]), explored = [];
+  while (frontier.length) {
+    const city = frontier.pop();              // LIFO: newest first
+    explored.push(city);
+    if (city === goal) break;
+    const neighbours = [...GRAPH[city]].reverse();
+    for (const [neighbour] of neighbours) {
+      if (!visited.has(neighbour)) {
+        visited.add(neighbour);
+        parent[neighbour] = city;
+        frontier.push(neighbour);
+      }
+    }
+  }
+  return makeResult(parent, explored, goal);
+}
+// Small priority queue: always take the smallest key first.
+function popSmallest(frontier) {
+  let best = 0;
+  for (let i = 1; i < frontier.length; i++)
+    if (frontier[i][0] < frontier[best][0] ||
+        (frontier[i][0] === frontier[best][0] && frontier[i][1] < frontier[best][1]))
+      best = i;
+  return frontier.splice(best, 1)[0];
+}
+function ucs(start, goal) {
+  let counter = 0;
+  const frontier = [[0, counter, start]], parent = {[start]: null};
+  const bestG = {[start]: 0}, explored = [], exploredSet = new Set();
+  while (frontier.length) {
+    const [g, , city] = popSmallest(frontier);   // lowest g first
+    if (exploredSet.has(city)) continue;
+    explored.push(city);
+    exploredSet.add(city);
+    if (city === goal) break;
+    for (const [neighbour, road] of GRAPH[city]) {
+      const newG = g + road;
+      if (!(neighbour in bestG) || newG < bestG[neighbour]) {
+        bestG[neighbour] = newG;
+        parent[neighbour] = city;
+        frontier.push([newG, ++counter, neighbour]);
+      }
+    }
+  }
+  return makeResult(parent, explored, goal);
+}
+function greedy(start, goal) {
+  let counter = 0;
+  const frontier = [[heuristic(start, goal), counter, start]];
+  const parent = {[start]: null}, visited = new Set([start]), explored = [];
+  while (frontier.length) {
+    const [, , city] = popSmallest(frontier);    // smallest h first
+    explored.push(city);
+    if (city === goal) break;
+    for (const [neighbour] of GRAPH[city]) {
+      if (!visited.has(neighbour)) {
+        visited.add(neighbour);
+        parent[neighbour] = city;
+        frontier.push([heuristic(neighbour, goal), ++counter, neighbour]);
+      }
+    }
+  }
+  return makeResult(parent, explored, goal);
+}
+function astar(start, goal) {
+  let counter = 0;
+  const startF = heuristic(start, goal);         // f = g + h, g = 0
+  const frontier = [[startF, counter, 0, start]], parent = {[start]: null};
+  const bestG = {[start]: 0}, explored = [], exploredSet = new Set();
+  while (frontier.length) {
+    const [, , g, city] = popSmallest(frontier); // lowest f first
+    if (exploredSet.has(city)) continue;
+    explored.push(city);
+    exploredSet.add(city);
+    if (city === goal) break;
+    for (const [neighbour, road] of GRAPH[city]) {
+      const newG = g + road;
+      if (!(neighbour in bestG) || newG < bestG[neighbour]) {
+        bestG[neighbour] = newG;
+        parent[neighbour] = city;
+        const newF = newG + heuristic(neighbour, goal);
+        frontier.push([newF, ++counter, newG, neighbour]);
+      }
+    }
+  }
+  return makeResult(parent, explored, goal);
+}
+const ALGORITHMS = {BFS: bfs, DFS: dfs, UCS: ucs, Greedy: greedy, "A*": astar};
+
+// ---------- Multi-order planning (same as plan_deliveries) ----------
+function joinLegs(legs) {
+  let fullPath = [], fullExplored = [], total = 0;
+  const details = [];
+  for (const leg of legs) {
+    fullExplored = fullExplored.concat(leg.explored);
+    total += leg.cost;
+    fullPath = fullPath.length === 0 ? leg.path : fullPath.concat(leg.path.slice(1));
+    details.push({from: leg.path[0], to: leg.path[leg.path.length - 1],
+      path: leg.path, cost: leg.cost, explored: leg.explored,
+      hStart: heuristic(leg.path[0], leg.path[leg.path.length - 1])});
+  }
+  return {path: fullPath, explored: fullExplored, cost: total,
+          edges: fullPath.length - 1, legs: details};
+}
+function permutations(list) {
+  if (list.length <= 1) return [list];
+  const out = [];
+  list.forEach((item, i) => {
+    const rest = list.slice(0, i).concat(list.slice(i + 1));
+    for (const perm of permutations(rest)) out.push([item].concat(perm));
+  });
+  return out;
+}
+function planDeliveries(start, orders, search, tryAllOrders) {
+  let remaining = [];
+  for (const city of orders)
+    if (city !== start && !remaining.includes(city)) remaining.push(city);
+  if (remaining.length === 0)
+    return {path: [start], explored: [start], cost: 0, edges: 0, stops: [], legs: []};
+
+  if (tryAllOrders && remaining.length <= 6) {
+    let best = null, tried = 0;
+    for (const order of permutations(remaining)) {
+      tried++;
+      const legs = [];
+      let here = start, total = 0;
+      for (const city of order) {
+        const leg = search(here, city);
+        legs.push(leg);
+        total += leg.cost;
+        here = city;
+      }
+      if (best === null || total < best.total) best = {total, order, legs};
+    }
+    const result = joinLegs(best.legs);
+    result.stops = best.order;
+    result.ordersTried = tried;
+    return result;
+  }
+
+  const legs = [], stops = [];
+  let here = start;
+  while (remaining.length) {
+    let bestCity = null, bestLeg = null;
+    for (const city of remaining) {
+      const leg = search(here, city);
+      if (bestLeg === null || leg.cost < bestLeg.cost) {
+        bestCity = city;
+        bestLeg = leg;
+      }
+    }
+    legs.push(bestLeg);
+    here = bestCity;
+    for (const city of bestLeg.path) {
+      const i = remaining.indexOf(city);
+      if (i >= 0) {
+        remaining.splice(i, 1);
+        stops.push(city);
+      }
+    }
+  }
+  const result = joinLegs(legs);
+  result.stops = stops;
+  return result;
+}
+
+// ---------- State ----------
+const state = {
+  destination: "Sadat City", algorithm: "A*", phase: "idle",
+  result: null, exploredShown: 0, searchTimer: 0,
+  pathIndex: 0, segmentProgress: 0, man: CITIES[START],
+  paused: false, time: 0, multi: false,
+  orders: ["Tala", "El-Bagour", "Sers El-Layan", "Menouf"]
+};
+function runSearch(name) {
+  const fn = ALGORITHMS[name];
+  if (state.multi)
+    return planDeliveries(START, state.orders, fn, name === "A*");
+  return fn(START, state.destination);
+}
+function shortPath(path) {
+  return path.map(c => SHORT[c] || c).join(" -> ");
+}
+
+// ---------- Drawing ----------
+const canvas = document.getElementById("map");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+function cityXY(city) {
+  const [x, y] = CITIES[city];
+  return [24 + x / 100 * (W - 48), 24 + y / 100 * (H - 48)];
+}
+function rect(x, y, w, h, colour) {
+  ctx.fillStyle = colour;
+  ctx.fillRect(x, y, w, h);
+}
+function drawPackage(x, y, s) {
+  const w = 34 * s, h = 28 * s, d = 10 * s;
+  ctx.fillStyle = "#deb887";
+  ctx.beginPath();
+  ctx.moveTo(x - w/2, y - h/2); ctx.lineTo(x - w/2 + d, y - h/2 - d);
+  ctx.lineTo(x + w/2 + d, y - h/2 - d); ctx.lineTo(x + w/2, y - h/2);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#b08458";
+  ctx.beginPath();
+  ctx.moveTo(x + w/2, y - h/2); ctx.lineTo(x + w/2 + d, y - h/2 - d);
+  ctx.lineTo(x + w/2 + d, y + h/2 - d); ctx.lineTo(x + w/2, y + h/2);
+  ctx.closePath(); ctx.fill();
+  rect(x - w/2, y - h/2, w, h, "#cda46e");
+  ctx.strokeStyle = "#8c6640"; ctx.lineWidth = 2;
+  ctx.strokeRect(x - w/2, y - h/2, w, h);
+  ctx.strokeStyle = "#fae6be"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x, y - h/2); ctx.lineTo(x, y + h/2);
+  ctx.moveTo(x - w/2, y); ctx.lineTo(x + w/2, y);
+  ctx.stroke();
+}
+function drawMan(x, y, flip, done) {
+  const s = 0.62;                       // scale of the blocky man
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.scale(s, s);
+  ctx.translate(-110, -240);
+  const line = "#344054", skin = "#ffcdab", skinDark = "#eeb494";
+  const teal = "#2dbebe", darkTeal = "#20969b", hair = "#60442c";
+  ctx.fillStyle = "rgba(0,0,0,.16)";
+  ctx.beginPath(); ctx.ellipse(110, 229, 52, 7, 0, 0, 7); ctx.fill();
+  drawPackage(52, 150, 1.15);                       // backpack
+  rect(76, 190, 24, 34, "#3e4c6e"); rect(108, 190, 24, 34, "#3e4c6e");
+  rect(68, 220, 36, 14, "#463428"); rect(104, 220, 36, 14, "#463428");
+  rect(66, 152, 74, 60, teal);                      // uniform body
+  ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.strokeRect(66, 152, 74, 60);
+  rect(101, 152, 4, 60, darkTeal);                  // zipper
+  rect(76, 162, 18, 14, "#facc15");                 // badge
+  drawPackage(122, 190, 0.62);
+  rect(42, 156, 20, 34, darkTeal); rect(42, 188, 20, 18, skin);   // arms
+  rect(144, 156, 20, 32, darkTeal); rect(144, 186, 20, 18, skin);
+  drawPackage(178, 198, 1.05);                      // parcel in hand
+  rect(58, 58, 88, 82, skin);                       // cube head
+  ctx.strokeStyle = line; ctx.strokeRect(58, 58, 88, 82);
+  rect(46, 92, 12, 20, skin);                       // ear
+  rect(58, 58, 12, 34, hair); rect(134, 58, 12, 30, hair);
+  rect(54, 54, 96, 16, teal);                       // cap
+  ctx.strokeRect(54, 54, 96, 16);
+  rect(118, 66, 52, 10, darkTeal);                  // cap brim
+  drawPackage(102, 62, 0.42);
+  if (done) {                                       // happy closed eyes
+    ctx.strokeStyle = line; ctx.lineWidth = 4;
+    for (const ex of [80, 112]) {
+      ctx.beginPath(); ctx.arc(ex + 9, 92, 9, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+  } else {
+    rect(82, 88, 12, 17, line); rect(114, 88, 12, 17, line);
+    rect(84, 90, 5, 6, "#fff"); rect(116, 90, 5, 6, "#fff");
+  }
+  rect(80, 80, 16, 4, hair); rect(112, 80, 16, 4, hair);   // eyebrows
+  rect(100, 104, 10, 12, skinDark);                        // nose
+  ctx.strokeStyle = line; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(105, 108, 15, 0.3, Math.PI - 0.3); ctx.stroke();  // smile
+  rect(64, 112, 13, 9, "#fbb7cd"); rect(128, 112, 13, 9, "#fbb7cd");  // cheeks
+  ctx.restore();
+  if (done) {
+    ctx.fillStyle = "#facc15";
+    for (const [dx, dy] of [[-62,-58],[58,-66],[-70,-6],[66,-14]])
+      ctx.fillRect(x + dx * 0.62, y - 120 + dy * 0.62, 9, 9);
+  }
+}
+function draw() {
+  rect(0, 0, W, H, "#dff3e4");
+  const block = 44;                                  // blocky grass
+  for (let row = 0; row < H / block + 1; row++)
+    for (let col = 0; col < W / block + 1; col++)
+      if ((row + col) % 2 === 0)
+        rect(col * block, row * block, block, block, "#cdeed6");
+  for (const [cx, cy] of [[0.14,0.10],[0.72,0.07],[0.45,0.92]]) {   // clouds
+    const bx = cx * W, by = cy * H;
+    for (const [dx, dy, w] of [[0,10,74],[16,0,46],[44,12,52]])
+      rect(bx + dx, by + dy, w, 20, "#fff");
+  }
+  for (const [cx, cy] of [[0.06,0.30],[0.24,0.62],[0.60,0.08],[0.90,0.30],
+                          [0.88,0.82],[0.30,0.90],[0.58,0.55]]) {   // trees
+    const tx = cx * W, ty = cy * H;
+    rect(tx - 4, ty + 12, 9, 16, "#966946");
+    rect(tx - 17, ty - 22, 34, 34, "#4abe82");
+    rect(tx - 17, ty - 22, 34, 12, "#34a069");
+  }
+  ctx.lineCap = "round";
+  for (const [a, b] of ROADS) {                      // roads
+    const [ax, ay] = cityXY(a), [bx, by] = cityXY(b);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
+    ctx.setLineDash([11, 13]);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const result = state.result;
+  if (result && (state.phase === "moving" || state.phase === "done")) {
+    ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 10;   // final path
+    ctx.beginPath();
+    result.path.forEach((city, i) => {
+      const [x, y] = cityXY(city);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [a, b, cost] of ROADS) {                // road cost pills
+    const [ax, ay] = cityXY(a), [bx, by] = cityXY(b);
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    rect(mx - 18, my - 11, 36, 22, "#fff");
+    ctx.fillStyle = "#969caa"; ctx.font = "bold 13px Arial";
+    ctx.fillText(cost, mx, my);
+  }
+  let explored = new Set(), current = null, onPath = new Set();
+  if (result) {
+    explored = new Set(result.explored.slice(0, state.exploredShown));
+    if (state.phase === "searching" && state.exploredShown > 0)
+      current = result.explored[state.exploredShown - 1];
+    if (state.phase === "moving" || state.phase === "done")
+      onPath = new Set(result.path);
+  }
+  for (const city in CITIES) {                       // cities + labels
+    const [x, y] = cityXY(city);
+    const isTarget = state.multi ? state.orders.includes(city)
+                                 : city === state.destination;
+    let colour = "#fff", r = 18;
+    if (city === START) { colour = "#facc15"; r = 21; }
+    else if (isTarget) { colour = "#f472b6"; r = 21; }
+    else if (city === current) { colour = "#a78bfa"; r = 23; }
+    else if (onPath.has(city)) { colour = "#fb923c"; r = 19; }
+    else if (explored.has(city)) { colour = "#2dbebe"; r = 19; }
+    rect(x - r, y - r, 2 * r, 2 * r, colour);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+    ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
+    if (city === current) {
+      ctx.strokeStyle = "#a78bfa";
+      ctx.strokeRect(x - r - 7, y - r - 7, 2 * r + 14, 2 * r + 14);
+    }
+    ctx.font = "bold 15px Arial";
+    const labelW = ctx.measureText(city).width + 16;
+    let lx = x, ly = y + 37;
+    if (["Tala","Berket El-Sabaa","Quesna","El-Shohada"].includes(city)) ly = y - 37;
+    if (city === "Sers El-Layan") { lx = x + 60; ly = y - 4; }
+    lx = Math.max(labelW/2 + 4, Math.min(lx, W - labelW/2 - 4));
+    ly = Math.max(16, Math.min(ly, H - 16));
+    rect(lx - labelW/2, ly - 13, labelW, 26, "#fff");
+    ctx.fillStyle = "#3a4054";
+    ctx.fillText(city, lx, ly);
+  }
+  const [hx, hy] = cityXY(START);                    // warehouse
+  rect(hx - 30, hy - 64, 60, 40, "#fff");
+  ctx.strokeStyle = "#3a4054"; ctx.lineWidth = 2;
+  ctx.strokeRect(hx - 30, hy - 64, 60, 40);
+  ctx.fillStyle = "#f472b6";
+  ctx.beginPath();
+  ctx.moveTo(hx - 37, hy - 64); ctx.lineTo(hx + 37, hy - 64);
+  ctx.lineTo(hx, hy - 90); ctx.closePath(); ctx.fill();
+  rect(hx - 10, hy - 46, 20, 22, "#2dbebe");
+  ctx.fillStyle = "#3a4054"; ctx.font = "bold 13px Arial";
+  ctx.fillText("WAREHOUSE", hx, hy - 102);
+  const targets = state.multi ? state.orders : [state.destination];
+  for (const target of targets) {
+    const [cx, cy] = cityXY(target);
+    drawPackage(cx + 36, cy - 40, state.multi ? 1.1 : 1.3);
+  }
+  // delivery man
+  let mx = 24 + state.man[0] / 100 * (W - 48) + 48;
+  mx = Math.max(90, Math.min(mx, W - 90));
+  const bob = state.phase === "moving" ? 3 * Math.abs(Math.sin(state.time * 9)) : 0;
+  const my = 24 + state.man[1] / 100 * (H - 48) - 38 - bob;
+  let flip = false;
+  if (state.phase === "moving" && result) {
+    const a = CITIES[result.path[state.pathIndex]];
+    const b = CITIES[result.path[state.pathIndex + 1]];
+    flip = b[0] < a[0];
+  }
+  drawMan(mx, my + 74, flip, state.phase === "done");
+  ctx.font = "bold 24px Arial"; ctx.fillStyle = "#a78bfa";
+  if (state.phase === "searching") ctx.fillText("? ? ?", mx + 40, my - 30);
+  ctx.font = "bold 19px Arial"; ctx.fillStyle = "#22965a";
+  if (state.phase === "done") ctx.fillText("DELIVERED!", mx, my - 62);
+  // legend
+  const items = [["#facc15","Warehouse"],
+    ["#f472b6", state.multi ? "Order" : "Destination"],
+    ["#a78bfa","Expanding"], ["#2dbebe","Explored"],
+    ["#fb923c","Final path"], ["#fff","Unvisited"]];
+  rect(8, H - 38, 660, 36, "#fff");
+  let lx = 18;
+  ctx.textAlign = "left"; ctx.font = "bold 12px Arial";
+  for (const [colour, name] of items) {
+    rect(lx, H - 27, 15, 15, colour);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
+    ctx.strokeRect(lx, H - 27, 15, 15);
+    ctx.fillStyle = "#3a4054";
+    ctx.fillText(name, lx + 19, H - 19);
+    lx += 30 + ctx.measureText(name).width + 10;
+  }
+  ctx.textAlign = "center";
+}
+
+// ---------- Panel / info ----------
+const $ = id => document.getElementById(id);
+function statusText() {
+  if (state.phase === "idle")
+    return state.multi ? "Pick the order cities and an algorithm, then Start"
+                       : "Choose a destination and an algorithm, then Start";
+  if (state.phase === "searching") return "Searching... watch the explored cities";
+  if (state.phase === "moving") return "Path found - he is delivering the parcel";
+  return "Delivery completed!";
+}
+function refreshPanel() {
+  $("status").textContent = statusText();
+  $("status").className = state.phase === "done" ? "done" : "";
+  $("destHeading").textContent = state.multi ? "1. Delivery orders" : "1. Destination";
+  $("multiToggle").className = state.multi ? "selected" : "";
+  document.querySelectorAll("#destButtons button").forEach(btn => {
+    const city = btn.dataset.city;
+    btn.className = (state.multi ? state.orders.includes(city)
+                                 : city === state.destination) ? "selected" : "";
+  });
+  document.querySelectorAll("#algoButtons button").forEach(btn => {
+    btn.className = btn.dataset.algo === state.algorithm ? "selected" : "";
+  });
+  $("astarBtn").className = "wide" + (state.algorithm === "A*" ? " selected" : "");
+  $("pauseBtn").textContent = state.paused ? "Resume" : "Pause";
+  const banner = $("banner");
+  if (state.phase === "done") {
+    banner.style.display = "block";
+    banner.textContent = state.multi
+      ? "All " + state.orders.length + " orders delivered!"
+      : "Parcel delivered to " + state.destination;
+  } else banner.style.display = "none";
+
+  const result = state.result;
+  $("detailsBtn").style.display = result ? "block" : "none";
+  let manNow;
+  if (state.phase === "moving")
+    manNow = "Driving to " + result.path[state.pathIndex + 1];
+  else if (state.phase === "done")
+    manNow = state.multi ? "All orders delivered"
+                         : state.destination + " (delivered)";
+  else manNow = START + " (warehouse)";
+  const deliverTo = state.multi
+    ? state.orders.length + " orders: " +
+      state.orders.map(c => SHORT[c] || c).join(", ")
+    : state.destination;
+  let html = "<b>Algorithm:</b> " + state.algorithm + "<br>" +
+             "<b>Deliver to:</b> " + deliverTo + "<br>" +
+             "<b>Courier now:</b> " + manNow + "<br>";
+  if (result) {
+    if (state.multi)
+      html += "<b>Visit order:</b> " + shortPath([START].concat(result.stops || [])) + "<br>";
+    else
+      html += "<b>Path:</b> " + shortPath(result.path) + "<br>";
+    html += "<b>Distance:</b> " + result.cost + " km (" + result.edges + " roads)<br>" +
+            "<b>Explored:</b> " + result.explored.length + " cities<br>" +
+            "<b>Status:</b> " + (state.phase === "done" ? "Delivered!"
+                                                     : "searching / driving...");
+  } else if (state.multi) {
+    html += "<b>Tip:</b> Click cities to add or remove orders. " +
+            "A* tries every visiting order.";
+  } else {
+    html += "<b>Tip:</b> Sadat City shows the biggest difference " +
+            "between the five algorithms.";
+  }
+  $("infoText").innerHTML = html;
+}
+function reset() {
+  state.phase = "idle";
+  state.result = null;
+  state.exploredShown = 0;
+  state.searchTimer = 0;
+  state.pathIndex = 0;
+  state.segmentProgress = 0;
+  state.man = CITIES[START];
+  state.paused = false;
+  refreshPanel();
+}
+function startSearch() {
+  state.result = runSearch(state.algorithm);
+  state.phase = "searching";
+  state.exploredShown = 0;
+  state.searchTimer = 0;
+  state.pathIndex = 0;
+  state.segmentProgress = 0;
+  state.man = CITIES[START];
+  state.paused = false;
+  refreshPanel();
+}
+
+// ---------- Details ----------
+const ALGORITHM_NOTES = {
+  BFS: "FIFO queue: oldest city first. Minimises roads, ignores km.",
+  DFS: "LIFO stack: newest city first, goes deep, then backtracks.",
+  UCS: "Priority queue by g(n): cheapest travelled cost first.",
+  Greedy: "Priority queue by h(n) only: looks closest to the goal.",
+  "A*": "Priority queue by f(n) = g(n) + h(n): travelled + estimated."
+};
+function detailLines() {
+  const result = state.result, name = state.algorithm;
+  if (!result) return [];
+  const legs = result.legs || [{
+    from: START, to: state.destination, path: result.path,
+    cost: result.cost, explored: result.explored,
+    hStart: heuristic(START, state.destination)}];
+  const lines = [ALGORITHM_NOTES[name]];
+  if (state.multi) {
+    lines.push("Goal: deliver every order city; finish anywhere.");
+    if (result.ordersTried)
+      lines.push("A* tried all " + result.ordersTried + " visiting orders " +
+                 "and kept the cheapest total route.");
+    else
+      lines.push("Visiting order: nearest remaining order first, " +
+                 "each leg searched with " + name + ".");
+    lines.push("Visit order: " + shortPath([START].concat(result.stops || [])));
+  }
+  let gSoFar = 0;
+  legs.forEach((leg, i) => {
+    lines.push("Leg " + (i + 1) + ": " + (SHORT[leg.from] || leg.from) + " -> " +
+               (SHORT[leg.to] || leg.to) + "   route " + shortPath(leg.path));
+    let calc;
+    if (name === "BFS")
+      calc = "roads = " + (leg.path.length - 1) + " (what BFS minimises), " +
+             "real cost = " + leg.cost + " km (ignored while searching)";
+    else if (name === "DFS")
+      calc = "stack pop order below, real cost = " + leg.cost + " km " +
+             "(ignored while searching)";
+    else if (name === "UCS")
+      calc = "g: " + gSoFar + " -> " + (gSoFar + leg.cost) + " km (+" + leg.cost + " this leg)";
+    else if (name === "Greedy")
+      calc = "h(start of leg) = " + leg.hStart + ", h(goal) = 0, " +
+             "real cost = " + leg.cost + " km (ignored while searching)";
+    else
+      calc = "g = " + leg.cost + " km, h(start of leg) = " + leg.hStart + ", " +
+             "f at start = " + leg.hStart + ", f at goal = g = " + leg.cost;
+    lines.push("    " + calc);
+    lines.push("    explored: " +
+               leg.explored.map(c => SHORT[c] || c).join(", "));
+    gSoFar += leg.cost;
+  });
+  lines.push("TOTAL: " + result.cost + " km, " + result.edges + " roads, " +
+             result.explored.length + " explored steps (summed over legs).");
+  return lines;
+}
+
+// ---------- Buttons ----------
+const destDiv = $("destButtons");
+for (const city of DESTINATIONS) {
+  const btn = document.createElement("button");
+  btn.textContent = city;
+  btn.dataset.city = city;
+  btn.onclick = () => {
+    if (state.multi) {
+      const i = state.orders.indexOf(city);
+      if (i >= 0) {
+        if (state.orders.length > 1) state.orders.splice(i, 1);
+      } else state.orders.push(city);
+    } else state.destination = city;
+    reset();
+  };
+  destDiv.appendChild(btn);
+}
+const algoDiv = $("algoButtons");
+for (const [name, label] of [["BFS","BFS"],["DFS","DFS"],["UCS","UCS"],
+                             ["Greedy","Greedy Best-First"]]) {
+  const btn = document.createElement("button");
+  btn.textContent = label;
+  btn.dataset.algo = name;
+  btn.onclick = () => { state.algorithm = name; reset(); };
+  algoDiv.appendChild(btn);
+}
+$("astarBtn").onclick = () => { state.algorithm = "A*"; reset(); };
+$("multiToggle").onclick = () => { state.multi = !state.multi; reset(); };
+$("titleStart").onclick = () => { $("title").style.display = "none"; };
+$("startBtn").onclick = startSearch;
+$("pauseBtn").onclick = () => {
+  if (state.phase === "searching" || state.phase === "moving") {
+    state.paused = !state.paused;
+    refreshPanel();
+  }
+};
+$("resetBtn").onclick = reset;
+$("compareBtn").onclick = () => {
+  $("compareSub").textContent = state.multi
+    ? START + " -> deliver " + state.orders.length + " orders: " +
+      state.orders.map(c => SHORT[c] || c).join(", ")
+    : START + " (warehouse)  ->  " + state.destination;
+  $("compareBody").innerHTML = Object.keys(ALGORITHMS).map(name => {
+    const r = runSearch(name);
+    return "<tr><td>" + name + "</td><td>" + shortPath(r.path) + "</td>" +
+           "<td><b>" + r.cost + " km</b></td><td>" + r.edges + "</td>" +
+           "<td>" + r.explored.length + "</td></tr>";
+  }).join("");
+  $("compareModal").style.display = "flex";
+};
+$("detailsBtn").onclick = () => {
+  $("detailsTitle").textContent =
+    state.algorithm + " - route and calculations";
+  $("detailLines").textContent = detailLines().join("\n");
+  $("detailsModal").style.display = "flex";
+};
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.onclick = () => { $(btn.dataset.close).style.display = "none"; };
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape")
+    document.querySelectorAll(".modal").forEach(m => m.style.display = "none");
+  if (e.key === " " &&
+      (state.phase === "searching" || state.phase === "moving")) {
+    e.preventDefault();
+    state.paused = !state.paused;
+    refreshPanel();
+  }
+  if (e.key === "r" || e.key === "R") reset();
+});
+
+// ---------- Animation loop ----------
+let lastTime = performance.now();
+function update(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  state.time += dt;
+  if (!state.paused) {
+    if (state.phase === "searching") {
+      state.searchTimer += dt;
+      if (state.searchTimer >= 0.55) {
+        state.searchTimer = 0;
+        state.exploredShown++;
+        if (state.exploredShown > state.result.explored.length)
+          state.phase = "moving";
+        refreshPanel();
+      }
+    } else if (state.phase === "moving") {
+      const path = state.result.path;
+      const a = CITIES[path[state.pathIndex]];
+      const b = CITIES[path[state.pathIndex + 1]];
+      const segment = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      state.segmentProgress += dt * 15 / segment;
+      const t = Math.min(state.segmentProgress, 1);
+      state.man = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (state.segmentProgress >= 1) {
+        state.pathIndex++;
+        state.segmentProgress = 0;
+        if (state.pathIndex >= path.length - 1) {
+          state.man = CITIES[path[path.length - 1]];
+          state.phase = "done";
+        }
+        refreshPanel();
+      }
+    }
+  }
+  draw();
+  requestAnimationFrame(update);
+}
+refreshPanel();
+requestAnimationFrame(update);
+</script>
+</body>
+</html>
