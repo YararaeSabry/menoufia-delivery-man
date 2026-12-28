@@ -1,6 +1,6 @@
-# astar.py - Youssef Diaa: A* Search, f(n) = g(n) + h(n), optimal and guided.
+# astar.py - A* Search: f(n) = g(n) + h(n), optimal and guided.
 import heapq
-from problem import GRAPH, heuristic, path_cost
+from main import GRAPH, heuristic, path_cost
 
 
 def astar(start, goal):
@@ -22,7 +22,7 @@ def astar(start, goal):
                 best_g[neighbour] = new_g
                 parent[neighbour] = city
                 counter += 1
-                new_f = new_g + heuristic(neighbour, goal)  # f = g + h
+                new_f = new_g + heuristic(neighbour, goal)  # f(n) = g(n) + h(n)
                 heapq.heappush(frontier, (new_f, counter, new_g, neighbour))
     path, city = [], goal
     while city is not None:

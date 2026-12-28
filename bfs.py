@@ -1,10 +1,10 @@
-# bfs.py - Ibrahim: Breadth-First Search, level by level, fewest roads.
+# bfs.py - Breadth-First Search: expands level by level, fewest roads.
 from collections import deque
-from problem import GRAPH, path_cost
+from main import GRAPH, path_cost
 
 
 def bfs(start, goal):
-    frontier = deque([start])  # FIFO queue: oldest city first
+    frontier = deque([start])  # FIFO queue: first in, first out
     parent = {start: None}
     visited = {start}
     explored = []

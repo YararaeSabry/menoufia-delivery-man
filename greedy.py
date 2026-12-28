@@ -1,11 +1,11 @@
-# greedy.py - Randa: Greedy Best-First, smallest h(n) first, fast not optimal.
+# greedy.py - Greedy Best-First: smallest h(n) first. Fast, not optimal.
 import heapq
-from problem import GRAPH, heuristic, path_cost
+from main import GRAPH, heuristic, path_cost
 
 
 def greedy(start, goal):
     counter = 0
-    frontier = [(heuristic(start, goal), counter, start)]  # (h, counter, city)
+    frontier = [(heuristic(start, goal), counter, start)]  # h(n) = estimate to goal
     parent = {start: None}
     visited = {start}
     explored = []

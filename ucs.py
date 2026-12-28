@@ -1,11 +1,11 @@
-# ucs.py - Abu Alaa: Uniform Cost Search, cheapest g(n) first, optimal.
+# ucs.py - Uniform Cost Search: smallest g(n) first, optimal in km.
 import heapq
-from problem import GRAPH, path_cost
+from main import GRAPH, path_cost
 
 
 def ucs(start, goal):
     counter = 0
-    frontier = [(0, counter, start)]  # (g, counter, city), smallest g first
+    frontier = [(0, counter, start)]  # g(n) = cost from start to n
     parent = {start: None}
     best_g = {start: 0}
     explored = []

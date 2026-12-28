@@ -1,9 +1,9 @@
-# dfs.py - Yassin: Depth-First Search, go deep first, then backtrack.
-from problem import GRAPH, path_cost
+# dfs.py - Depth-First Search: goes deep first, then backtracks. Not optimal.
+from main import GRAPH, path_cost
 
 
 def dfs(start, goal):
-    frontier = [start]  # LIFO stack: newest city first
+    frontier = [start]  # LIFO stack: last in, first out
     parent = {start: None}
     visited = {start}
     explored = []
